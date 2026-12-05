@@ -12,6 +12,16 @@
             <p class="auth-subtitle">Sign in to your Spendly account</p>
         </div>
 
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="auth-flash">
+            {% for category, message in messages %}
+            <div class="auth-flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
         <div class="auth-card">
             {% if error %}
             <div class="auth-error">{{ error }}</div>

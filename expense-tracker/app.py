@@ -1,7 +1,9 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect, url_for, flash
+from werkzeug.security import generate_password_hash
 from database.db import get_db, init_db, seed_db
 
 app = Flask(__name__)
+app.secret_key = "spendly-dev-secret-key"
 
 
 # ------------------------------------------------------------------ #
@@ -13,8 +15,51 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+@app.route("/register", methods=["GET", "POST"])
 def register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm", "")
+
+        errors = []
+        if not name or len(name) < 2:
+            errors.append("Please enter your full name.")
+        if not email or "@" not in email:
+            errors.append("Please enter a valid email address.")
+        if not password or len(password) < 6:
+            errors.append("Password must be at least 6 characters.")
+        if password != confirm:
+            errors.append("Passwords do not match.")
+
+        if errors:
+            for err in errors:
+                flash(err, "error")
+            return render_template("register.html")
+
+        conn = get_db()
+        existing = conn.execute(
+            "SELECT id FROM users WHERE email = ?", (email,)
+        ).fetchone()
+
+        if existing:
+            conn.close()
+            flash("An account with this email already exists.", "error")
+            return render_template("register.html")
+
+        password_hash = generate_password_hash(password)
+        cursor = conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            (name, email, password_hash),
+        )
+        user_id = cursor.lastrowid
+        conn.commit()
+        conn.close()
+
+        flash("Account created successfully! Please sign in.", "success")
+        return redirect(url_for("login"))
+
     return render_template("register.html")
 
 
