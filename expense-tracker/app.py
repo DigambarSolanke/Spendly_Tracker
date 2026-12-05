@@ -7,6 +7,16 @@ app.secret_key = "spendly-dev-secret-key"
 
 
 # ------------------------------------------------------------------ #
+# Jinja2 filters                                                      #
+# ------------------------------------------------------------------ #
+
+@app.template_filter("inr")
+def inr(value):
+    """Format a number as Indian Rupee currency: ₹1,234.56"""
+    return f"₹{value:,.2f}"
+
+
+# ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
 
@@ -120,7 +130,40 @@ def logout():
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    if not session.get("user_id"):
+        flash("Please sign in to view your profile.", "error")
+        return redirect(url_for("login"))
+
+    profile = {
+        "user": {
+            "name": "Demo User",
+            "email": "demo@spendly.com",
+            "initials": "DU",
+            "member_since": "November 2025",
+        },
+        "stats": {
+            "total_spent": 13614.00,
+            "transactions": 8,
+            "top_category": "Shopping",
+        },
+        "categories": [
+            {"name": "Food",          "amount": 800.00,  "color": "#1a472a", "pct": 15},
+            {"name": "Transport",     "amount": 120.00,  "color": "#2563eb", "pct": 5},
+            {"name": "Bills",         "amount": 1500.00, "color": "#c17f24", "pct": 22},
+            {"name": "Health",        "amount": 500.00,  "color": "#059669", "pct": 12},
+            {"name": "Entertainment", "amount": 299.00,  "color": "#7c3aed", "pct": 8},
+            {"name": "Shopping",      "amount": 2400.00, "color": "#c0392b", "pct": 30},
+            {"name": "Other",         "amount": 75.00,   "color": "#6b6b6b", "pct": 4},
+        ],
+        "recent": [
+            {"date": "2025-11-18", "desc": "Dinner at Rooftop Cafe", "category": "Food",          "amount": 450.00},
+            {"date": "2025-11-16", "desc": "Stationery",              "category": "Other",         "amount": 75.00},
+            {"date": "2025-11-14", "desc": "New running shoes",       "category": "Shopping",      "amount": 2400.00},
+            {"date": "2025-11-12", "desc": "Netflix + Spotify",       "category": "Entertainment", "amount": 299.00},
+            {"date": "2025-11-10", "desc": "Doctor consultation",     "category": "Health",        "amount": 500.00},
+        ],
+    }
+    return render_template("profile.html", profile=profile)
 
 
 @app.route("/expenses/add")
